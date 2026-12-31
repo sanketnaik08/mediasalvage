@@ -1,0 +1,29 @@
+# Python artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.venv/
+venv/
+
+# MediaSalvage runtime outputs & disk images
+workspace/
+mediasalvage_workspace/
+recovered/
+*.img
+*.dd
+*.raw
+*.map.json
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

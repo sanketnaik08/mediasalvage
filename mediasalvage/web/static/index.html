@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MediaSalvage — Video &amp; Audio Data Recovery</title>
+  <meta name="description" content="Read-only, structure-aware video and audio recovery workstation for corrupted drives, formatted memory cards, and deleted files." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230f172a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='16' rx='3' fill='%230f172a'/%3E%3Cpath d='M9 9.5l5 2.5-5 2.5v-5z' stroke='white' fill='white'/%3E%3Cpath d='M16.5 9v6' stroke='white'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header Bar -->
+    <header class="topbar" role="banner">
+      <div class="topbar-brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="16" rx="2.5"></rect>
+            <path d="M8 9.5l5 2.5-5 2.5v-5z"></path>
+            <path d="M16 9v6"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">MediaSalvage</h1>
+          <span class="brand-sub">Read-only video &amp; audio recovery</span>
+        </div>
+      </div>
+
+      <nav class="topnav" aria-label="Workspace views">
+        <button id="nav-recover" class="nav-tab active" data-view="recover" type="button">Scan &amp; Recover</button>
+        <button id="nav-imaging" class="nav-tab" data-view="imaging" type="button">Disk Imaging</button>
+        <button id="nav-history" class="nav-tab" data-view="history" type="button">Job History</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <span id="pyav-indicator" class="status-chip" title="Media playability verifier status">PyAV</span>
+        <button id="btn-generate-demo" class="btn btn-secondary btn-sm" type="button">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"></path></svg>
+          Sample SD Card
+        </button>
+      </div>
+    </header>
+
+    <!-- View 1: Scan & Recover Workstation -->
+    <main id="view-recover" class="workspace view-panel active">
+      <!-- Left Configuration Panel -->
+      <aside class="sidebar" aria-label="Recovery scan configuration">
+        <section class="panel-section">
+          <div class="section-head">
+            <label class="section-label" for="source-path-input">Source Drive or Image</label>
+            <button id="btn-refresh-devices" class="btn-icon" title="Refresh detected devices" type="button" aria-label="Refresh devices">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"></path><path d="M21 3v5h-5"></path></svg>
+            </button>
+          </div>
+
+          <select id="source-preset-select" class="input select-input" aria-label="Detected devices and workspace images">
+            <option value="">Choose detected device or image…</option>
+          </select>
+
+          <input id="source-path-input" class="input mono-input" type="text" placeholder="/path/to/sd_card.img or /dev/sdb" autocomplete="off" />
+
+          <label id="upload-dropzone" class="dropzone" for="upload-file-input">
+            <input id="upload-file-input" type="file" accept=".img,.dd,.raw,.bin,.iso,.dmg" hidden />
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+            <span id="upload-label">Upload disk image (.img, .dd, .raw)</span>
+          </label>
+        </section>
+
+        <section class="panel-section">
+          <div class="section-head">
+            <span class="section-label">Target Formats</span>
+            <div class="mini-actions">
+              <button id="btn-fmt-all" class="link-btn" type="button">All</button>
+              <button id="btn-fmt-video" class="link-btn" type="button">Video</button>
+              <button id="btn-fmt-audio" class="link-btn" type="button">Audio</button>
+            </div>
+          </div>
+
+          <div class="format-group">
+            <span class="format-group-title">Video</span>
+            <div id="video-formats" class="format-chips"></div>
+          </div>
+          <div class="format-group">
+            <span class="format-group-title">Audio</span>
+            <div id="audio-formats" class="format-chips"></div>
+          </div>
+        </section>
+
+        <section class="panel-section">
+          <span class="section-label">Recovery Options</span>
+          <label class="toggle-row">
+            <input id="opt-verify" type="checkbox" checked />
+            <span>Verify playability &amp; extract previews</span>
+          </label>
+          <label class="toggle-row">
+            <input id="opt-dedup" type="checkbox" checked />
+            <span>Tag duplicate files (SHA-256)</span>
+          </label>
+          <label class="toggle-row">
+            <input id="opt-sector-aligned" type="checkbox" />
+            <span>Sector-aligned headers only (512B)</span>
+          </label>
+
+          <div class="field-pair">
+            <div>
+              <label class="field-hint" for="opt-min-kb">Min size (KB)</label>
+              <input id="opt-min-kb" class="input input-sm mono-input" type="number" min="1" max="102400" value="4" />
+            </div>
+            <div>
+              <label class="field-hint" for="opt-max-mb">Max size (MB)</label>
+              <input id="opt-max-mb" class="input input-sm mono-input" type="number" min="1" max="65536" value="4096" />
+            </div>
+          </div>
+        </section>
+
+        <section class="panel-section sidebar-footer">
+          <button id="btn-start-scan" class="btn btn-primary btn-block" type="button">
+            Start Recovery Scan
+          </button>
+          <button id="btn-stop-scan" class="btn btn-danger btn-block hidden" type="button">
+            Stop Scan
+          </button>
+          <p class="safety-note">Source storage is strictly opened read-only. Carved files are saved inside the workspace recovery folder.</p>
+        </section>
+      </aside>
+
+      <!-- Main Recovery Results Workspace -->
+      <section class="results-pane" aria-label="Recovered media files">
+        <!-- Live Progress Strip -->
+        <div id="scan-progress-card" class="progress-banner hidden" role="status" aria-live="polite">
+          <div class="progress-top">
+            <div class="progress-title-group">
+              <strong id="progress-status-label">Scanning disk image…</strong>
+              <span id="progress-offset" class="mono muted">0x0000000000</span>
+            </div>
+            <div class="progress-metrics">
+              <span id="progress-pct" class="mono strong">0.0%</span>
+              <span id="progress-speed" class="mono muted">0.0 MB/s</span>
+            </div>
+          </div>
+          <div class="progress-track">
+            <div id="progress-fill" class="progress-fill" style="width: 0%;"></div>
+          </div>
+          <div class="progress-summary-row">
+            <span class="summary-stat"><b id="stat-total">0</b> Found</span>
+            <span class="summary-stat stat-healthy"><b id="stat-healthy">0</b> Healthy</span>
+            <span class="summary-stat stat-partial"><b id="stat-partial">0</b> Partial</span>
+            <span class="summary-stat stat-corrupted"><b id="stat-corrupted">0</b> Corrupted</span>
+            <span class="summary-stat"><b id="stat-dups">0</b> Duplicates</span>
+            <span id="manifest-links" class="manifest-links hidden">
+              <a id="link-manifest-csv" class="link-btn" href="#" target="_blank">CSV</a>
+              <a id="link-manifest-json" class="link-btn" href="#" target="_blank">JSON</a>
+            </span>
+          </div>
+        </div>
+
+        <!-- Filter & Batch Action Toolbar -->
+        <div class="toolbar">
+          <div class="segmented" role="tablist" aria-label="Filter by media type">
+            <button class="seg-btn active" data-media="all" type="button">All</button>
+            <button class="seg-btn" data-media="video" type="button">Video</button>
+            <button class="seg-btn" data-media="audio" type="button">Audio</button>
+          </div>
+
+          <select id="filter-health" class="input input-sm toolbar-select" aria-label="Filter by health">
+            <option value="all">All health states</option>
+            <option value="healthy">Healthy only</option>
+            <option value="partial">Partial / damaged</option>
+            <option value="corrupted">Corrupted</option>
+            <option value="unverified">Unverified</option>
+          </select>
+
+          <select id="filter-extension" class="input input-sm toolbar-select" aria-label="Filter by format">
+            <option value="all">All formats</option>
+          </select>
+
+          <input id="filter-search" class="input input-sm toolbar-search" type="search" placeholder="Search codec, offset, SHA-256…" />
+
+          <label class="inline-check" title="Hide duplicate copies with identical SHA-256">
+            <input id="filter-hide-dups" type="checkbox" />
+            <span>Hide dupes</span>
+          </label>
+
+          <div class="toolbar-spacer"></div>
+
+          <div class="view-switch" role="group" aria-label="Layout view">
+            <button id="btn-view-grid" class="btn-icon active" title="Grid view" type="button" aria-label="Grid view">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect></svg>
+            </button>
+            <button id="btn-view-table" class="btn-icon" title="Table view" type="button" aria-label="Table view">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><circle cx="4" cy="6" r="1"></circle><circle cx="4" cy="12" r="1"></circle><circle cx="4" cy="18" r="1"></circle></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Batch Selection Bar -->
+        <div id="batch-bar" class="batch-bar hidden">
+          <div class="batch-left">
+            <label class="inline-check">
+              <input id="select-all-visible" type="checkbox" />
+              <span><b id="selected-count">0</b> selected</span>
+            </label>
+          </div>
+          <div class="batch-right">
+            <button id="btn-clear-selection" class="btn btn-secondary btn-sm" type="button">Clear</button>
+            <button id="btn-download-zip" class="btn btn-primary btn-sm" type="button">Download Selected (.zip)</button>
+          </div>
+        </div>
+
+        <!-- Empty State -->
+        <div id="empty-state" class="empty-state">
+          <div class="empty-icon" aria-hidden="true">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+              <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+              <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path>
+              <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
+            </svg>
+          </div>
+          <h2>Ready to recover lost video &amp; audio</h2>
+          <p>Select a formatted memory card, corrupted drive image, or generate a sample SD card image containing real embedded video and audio files to run a live recovery scan.</p>
+          <div class="empty-actions">
+            <button id="btn-empty-demo" class="btn btn-primary" type="button">Generate Sample SD Card &amp; Scan</button>
+            <button id="btn-empty-imaging" class="btn btn-secondary" type="button">Create Safe Disk Image First</button>
+          </div>
+        </div>
+
+        <!-- Results Grid -->
+        <div id="results-grid" class="results-grid hidden"></div>
+
+        <!-- Results Table -->
+        <div id="results-table-wrap" class="table-wrap hidden">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th class="col-check"><input id="table-select-all" type="checkbox" aria-label="Select all" /></th>
+                <th>File</th>
+                <th>Format</th>
+                <th>Health</th>
+                <th>Duration</th>
+                <th>Stream Info</th>
+                <th>Size</th>
+                <th>Offset</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="results-table-body"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <!-- View 2: Disk Imaging (ddrescue-style) -->
+    <main id="view-imaging" class="centered-view view-panel">
+      <div class="card-container">
+        <div class="view-header">
+          <h2>Safe Read-Only Disk Imaging</h2>
+          <p>Before scanning a corrupted hard disk or failing memory card, create a byte-for-byte backup image. Unreadable sectors are retried individually, zero-filled when dead, and logged to a <code>.map.json</code> report.</p>
+        </div>
+
+        <div class="form-card">
+          <div class="form-grid">
+            <div class="form-field full">
+              <label class="section-label" for="img-source">Source Device or File</label>
+              <input id="img-source" class="input mono-input" type="text" placeholder="/dev/sdb or /path/to/failing_card.raw" />
+            </div>
+            <div class="form-field full">
+              <label class="section-label" for="img-dest">Destination Image Path <span class="muted">(optional — auto-saved to workspace)</span></label>
+              <input id="img-dest" class="input mono-input" type="text" placeholder="Leave blank for automatic workspace backup_*.img" />
+            </div>
+            <div class="form-field">
+              <label class="section-label" for="img-chunk-mb">Read Chunk (MB)</label>
+              <input id="img-chunk-mb" class="input mono-input" type="number" min="1" max="64" value="1" />
+            </div>
+            <div class="form-field">
+              <label class="section-label" for="img-sector-size">Fallback Sector Size (B)</label>
+              <select id="img-sector-size" class="input select-input">
+                <option value="512" selected>512 bytes (Standard)</option>
+                <option value="4096">4096 bytes (Advanced Format)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button id="btn-start-image" class="btn btn-primary" type="button">Create Safe Image</button>
+            <button id="btn-stop-image" class="btn btn-danger hidden" type="button">Stop Imaging</button>
+          </div>
+
+          <div id="img-progress-box" class="inline-progress hidden">
+            <div class="progress-top">
+              <strong id="img-status-text">Imaging…</strong>
+              <span id="img-pct" class="mono strong">0.0%</span>
+            </div>
+            <div class="progress-track">
+              <div id="img-fill" class="progress-fill" style="width: 0%;"></div>
+            </div>
+            <div class="progress-summary-row">
+              <span id="img-speed" class="mono muted">0.0 MB/s</span>
+              <span class="summary-stat">Bad sectors: <b id="img-bad-sectors">0</b></span>
+              <button id="btn-scan-created-img" class="link-btn hidden" type="button">Scan this image →</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="device-list-card">
+          <div class="section-head">
+            <h3 class="subsection-title">Detected Storage Devices</h3>
+            <button id="btn-img-refresh-dev" class="btn btn-secondary btn-sm" type="button">Refresh</button>
+          </div>
+          <div id="devices-table-container"></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- View 3: Job History -->
+    <main id="view-history" class="centered-view view-panel">
+      <div class="card-container wide">
+        <div class="view-header row">
+          <div>
+            <h2>Recovery &amp; Imaging History</h2>
+            <p>All completed and active jobs stored in the local SQLite catalog.</p>
+          </div>
+          <button id="btn-refresh-jobs" class="btn btn-secondary btn-sm" type="button">Refresh</button>
+        </div>
+        <div class="table-wrap card-surface">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Job ID</th>
+                <th>Type</th>
+                <th>Source</th>
+                <th>Status</th>
+                <th>Progress</th>
+                <th>Found / Bad</th>
+                <th>Started</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="jobs-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+
+    <!-- Slide-Over Inspector Drawer -->
+    <div id="drawer-backdrop" class="drawer-backdrop hidden" aria-hidden="true"></div>
+    <aside id="inspector-drawer" class="drawer hidden" aria-label="Recovered file inspector" role="dialog" aria-modal="true">
+      <div class="drawer-header">
+        <div class="drawer-title-group">
+          <span id="insp-badge" class="fmt-badge">MP4</span>
+          <h2 id="insp-filename" class="mono">video_0001.mp4</h2>
+        </div>
+        <button id="btn-close-drawer" class="btn-icon" type="button" aria-label="Close inspector">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+
+      <div class="drawer-body">
+        <div id="insp-player-stage" class="player-stage"></div>
+
+        <div class="insp-actions">
+          <a id="insp-download-link" class="btn btn-primary btn-sm" href="#" download>Download Recovered File</a>
+          <button id="insp-copy-sha" class="btn btn-secondary btn-sm" type="button">Copy SHA-256</button>
+        </div>
+
+        <div class="insp-card">
+          <h3>Integrity &amp; Parser Diagnostics</h3>
+          <div class="kv-grid">
+            <div class="kv-item"><span>Health</span><strong id="insp-health">—</strong></div>
+            <div class="kv-item"><span>Confidence</span><strong id="insp-confidence" class="mono">—</strong></div>
+            <div class="kv-item full"><span>Structure note</span><strong id="insp-note">—</strong></div>
+            <div id="insp-err-wrap" class="kv-item full hidden"><span>Decoder message</span><strong id="insp-err" class="mono text-warn">—</strong></div>
+          </div>
+        </div>
+
+        <div class="insp-card">
+          <h3>Media Stream Properties</h3>
+          <div id="insp-media-props" class="kv-grid"></div>
+        </div>
+
+        <div class="insp-card">
+          <h3>Forensic Location</h3>
+          <div class="kv-grid">
+            <div class="kv-item"><span>Offset (Hex)</span><strong id="insp-offset-hex" class="mono">—</strong></div>
+            <div class="kv-item"><span>File Size</span><strong id="insp-size" class="mono">—</strong></div>
+            <div class="kv-item full"><span>SHA-256</span><strong id="insp-sha" class="mono sha-text">—</strong></div>
+          </div>
+        </div>
+
+        <div class="insp-card">
+          <h3>Header Hex Peek (First 256 Bytes)</h3>
+          <pre id="insp-hex" class="hex-dump mono">Loading…</pre>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
